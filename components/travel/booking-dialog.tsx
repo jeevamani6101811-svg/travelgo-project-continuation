@@ -1,0 +1,134 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { X } from 'lucide-react'
+import { formatINR, type Booking, type Category, type Mode } from '@/lib/travel-data'
+import type { SearchQuery } from './hero-search'
+
+type Props = {
+  mode: Mode
+  category: Category | null
+  query: SearchQuery
+  onClose: () => void
+  onConfirm: (b: Booking) => void
+}
+
+export function BookingDialog({ mode, category, query, onClose, onConfirm }: Props) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [quantity, setQuantity] = useState(1)
+  const [error, setError] = useState('')
+  const isHotel = mode.id === 'hotel'
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    if (category && !dialog.open) {
+      setQuantity(1)
+      setError('')
+      dialog.showModal()
+    } else if (!category && dialog.open) {
+      dialog.close()
+    }
+  }, [category])
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!category) return
+    const data = new FormData(e.currentTarget)
+    const name = String(data.get('name') ?? '').trim()
+    const email = String(data.get('email') ?? '').trim()
+    const from = String(data.get('from') ?? '').trim()
+    const to = String(data.get('to') ?? '').trim()
+    const date = String(data.get('date') ?? '')
+
+    if (name.length < 2) return setError('Please enter your full name.')
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setError('Please enter a valid email address.')
+    if (!isHotel && from.toLowerCase() === to.toLowerCase()) return setError('Origin and destination must be different.')
+
+    onConfirm({
+      id: `TG${Date.now().toString(36).toUpperCase()}`,
+      mode: mode.id,
+      category: category.name,
+      from,
+      to: isHotel ? `${to} guest(s)` : to,
+      date,
+      name,
+      email,
+      quantity,
+      total: category.price * quantity,
+      status: 'confirmed',
+    })
+  }
+
+  const today = new Date().toISOString().slice(0, 10)
+  const qtyLabel = isHotel ? 'Nights' : 'Passengers'
+
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      aria-labelledby="booking-title"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-foreground/60"
+    >
+      {category && (
+        <form key={category.id} onSubmit={submit} className="flex flex-col gap-5 p-6">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-widest text-primary">{mode.label}</p>
+              <h2 id="booking-title" className="font-heading text-2xl font-extrabold">{category.name}</h2>
+            </div>
+            <button type="button" onClick={onClose} aria-label="Close booking" className="rounded-lg p-2 hover:bg-muted">
+              <X className="size-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input label="Full name" name="name" autoComplete="name" />
+            <Input label="Email" name="email" type="email" autoComplete="email" />
+            <Input label={mode.fromLabel} name="from" defaultValue={query.from} />
+            <Input label={mode.toLabel} name="to" defaultValue={query.to} type={isHotel ? 'number' : 'text'} min={1} max={10} />
+            <Input label={isHotel ? 'Check-in' : 'Travel date'} name="date" type="date" min={today} defaultValue={query.date} />
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              {qtyLabel}
+              <input
+                type="number"
+                min={1}
+                max={9}
+                value={quantity}
+                onChange={(e) => setQuantity(Math.min(9, Math.max(1, Number(e.target.value) || 1)))}
+                className="rounded-lg border border-input bg-background px-3 py-2.5 text-base outline-none focus:border-primary"
+              />
+            </label>
+          </div>
+
+          {error && (
+            <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+
+          <div className="flex items-center justify-between gap-4 border-t border-border pt-5">
+            <p>
+              <span className="block text-xs text-muted-foreground">
+                {formatINR(category.price)} × {quantity} {qtyLabel.toLowerCase()}
+              </span>
+              <span className="font-heading text-2xl font-extrabold">{formatINR(category.price * quantity)}</span>
+            </p>
+            <button type="submit" className="rounded-xl bg-accent px-6 py-3 font-semibold text-accent-foreground hover:bg-accent/90">
+              Confirm booking
+            </button>
+          </div>
+        </form>
+      )}
+    </dialog>
+  )
+}
+
+function Input({ label, ...rest }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="flex flex-col gap-1 text-sm font-medium">
+      {label}
+      <input required className="rounded-lg border border-input bg-background px-3 py-2.5 text-base outline-none focus:border-primary" {...rest} />
+    </label>
+  )
+}

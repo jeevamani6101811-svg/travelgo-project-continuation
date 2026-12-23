@@ -40,6 +40,7 @@ export function MyBookings({ bookings, onCancel }: { bookings: Booking[]; onCanc
                     <p className="text-sm text-muted-foreground">
                       {b.from} → {b.to} · {b.date} · {b.quantity} {mode.unit}(s) · {b.name}
                     </p>
+                    {b.seats && b.seats.length > 0 && <p className="text-sm text-muted-foreground">Seats: {b.seats.join(', ')}</p>}
                   </div>
                   <div className="flex items-center gap-4">
                     <span className="font-heading text-xl font-extrabold">{formatINR(b.total)}</span>

@@ -30,6 +30,7 @@ export type Booking = {
   email: string
   quantity: number
   total: number
+  seats?: string[]
   status: 'confirmed' | 'cancelled'
 }
 

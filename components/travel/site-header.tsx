@@ -4,6 +4,7 @@ const LINKS = [
   { href: '#search', label: 'Search' },
   { href: '#explore', label: 'Explore' },
   { href: '#categories', label: 'Classes' },
+  { href: '#routes', label: 'Routes' },
   { href: '#bookings', label: 'My Bookings' },
   { href: '#about', label: 'About' },
 ]

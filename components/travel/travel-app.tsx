@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { RouteMap } from './route-map'
 import { MODES, type Booking, type Category, type ModeId } from '@/lib/travel-data'
 import { SiteHeader } from './site-header'
 import { HeroSearch, type SearchQuery } from './hero-search'
@@ -48,6 +49,7 @@ export function TravelApp() {
         <HeroSearch mode={mode} onModeChange={setMode} onSearch={handleSearch} />
         <ModeShowcase onPick={pickMode} />
         <CategoryGrid mode={activeMode} onModeChange={setMode} onSelect={setSelected} />
+        <RouteMap />
         <MyBookings bookings={bookings} onCancel={cancelBooking} />
       </main>
       <SiteFooter />
@@ -56,6 +58,7 @@ export function TravelApp() {
         mode={activeMode}
         category={selected}
         query={query}
+        bookings={bookings}
         onClose={() => setSelected(null)}
         onConfirm={confirmBooking}
       />

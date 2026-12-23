@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { MAX_SEATS, occupiedSeats, SEAT_LAYOUTS } from '@/lib/seats'
+import { SeatPicker } from './seat-picker'
 import Image from 'next/image'
 import { X } from 'lucide-react'
 import { categoryImage, formatINR, type Booking, type Category, type Mode } from '@/lib/travel-data'
@@ -10,21 +12,43 @@ type Props = {
   mode: Mode
   category: Category | null
   query: SearchQuery
+  bookings: Booking[]
   onClose: () => void
   onConfirm: (b: Booking) => void
 }
 
-export function BookingDialog({ mode, category, query, onClose, onConfirm }: Props) {
+export function BookingDialog({ mode, category, query, bookings, onClose, onConfirm }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
-  const [quantity, setQuantity] = useState(1)
+  const [quantityInput, setQuantity] = useState(1)
+  const [date, setDate] = useState(query.date)
+  const [seats, setSeats] = useState<string[]>([])
   const [error, setError] = useState('')
   const isHotel = mode.id === 'hotel'
+  const layout = SEAT_LAYOUTS[mode.id]
+  const quantity = layout ? seats.length : quantityInput
+
+  const booked = useMemo(() => {
+    if (!layout || !category || !date) return new Set<string>()
+    const taken = occupiedSeats(mode.id, category.id, date)
+    for (const b of bookings) {
+      if (b.status === 'confirmed' && b.mode === mode.id && b.category === category.name && b.date === date) {
+        b.seats?.forEach((s) => taken.add(s))
+      }
+    }
+    return taken
+  }, [layout, category, date, mode.id, bookings])
+
+  function toggleSeat(id: string) {
+    setSeats((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : prev.length < MAX_SEATS ? [...prev, id] : prev))
+  }
 
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
     if (category && !dialog.open) {
       setQuantity(1)
+      setSeats([])
+      setDate(query.date)
       setError('')
       dialog.showModal()
     } else if (!category && dialog.open) {
@@ -40,11 +64,12 @@ export function BookingDialog({ mode, category, query, onClose, onConfirm }: Pro
     const email = String(data.get('email') ?? '').trim()
     const from = String(data.get('from') ?? '').trim()
     const to = String(data.get('to') ?? '').trim()
-    const date = String(data.get('date') ?? '')
 
     if (name.length < 2) return setError('Please enter your full name.')
     if (!/^\S+@\S+\.\S+$/.test(email)) return setError('Please enter a valid email address.')
     if (!isHotel && from.toLowerCase() === to.toLowerCase()) return setError('Origin and destination must be different.')
+    if (layout && seats.length === 0) return setError('Please select at least one seat.')
+    if (layout && seats.some((s) => booked.has(s))) return setError('One of your seats was just booked. Please pick another.')
 
     onConfirm({
       id: `TG${Date.now().toString(36).toUpperCase()}`,
@@ -57,6 +82,7 @@ export function BookingDialog({ mode, category, query, onClose, onConfirm }: Pro
       email,
       quantity,
       total: category.price * quantity,
+      ...(layout && { seats: [...seats].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) }),
       status: 'confirmed',
     })
   }
@@ -90,7 +116,17 @@ export function BookingDialog({ mode, category, query, onClose, onConfirm }: Pro
             <Input label="Email" name="email" type="email" autoComplete="email" />
             <Input label={mode.fromLabel} name="from" defaultValue={query.from} />
             <Input label={mode.toLabel} name="to" defaultValue={query.to} type={isHotel ? 'number' : 'text'} min={1} max={10} />
-            <Input label={isHotel ? 'Check-in' : 'Travel date'} name="date" type="date" min={today} defaultValue={query.date} />
+            <Input
+              label={isHotel ? 'Check-in' : 'Travel date'}
+              name="date"
+              type="date"
+              min={today}
+              value={date}
+              onChange={(e) => {
+                setDate(e.target.value)
+                setSeats([])
+              }}
+            />
             <label className="flex flex-col gap-1 text-sm font-medium">
               {qtyLabel}
               <input
@@ -98,11 +134,25 @@ export function BookingDialog({ mode, category, query, onClose, onConfirm }: Pro
                 min={1}
                 max={9}
                 value={quantity}
+                readOnly={!!layout}
+                aria-describedby={layout ? 'qty-hint' : undefined}
                 onChange={(e) => setQuantity(Math.min(9, Math.max(1, Number(e.target.value) || 1)))}
-                className="rounded-xl border border-input bg-background/60 px-3 py-2.5 text-base outline-none transition-colors focus:border-accent"
+                className="rounded-xl border border-input bg-background/60 px-3 py-2.5 text-base outline-none transition-colors focus:border-accent read-only:opacity-70"
               />
+              {layout && (
+                <span id="qty-hint" className="text-xs font-normal text-muted-foreground">
+                  Set by seats selected
+                </span>
+              )}
             </label>
           </div>
+
+          {layout &&
+            (date ? (
+              <SeatPicker layout={layout} booked={booked} selected={seats} onToggle={toggleSeat} />
+            ) : (
+              <p className="glass rounded-2xl px-4 py-3 text-sm text-muted-foreground">Choose a travel date to see seat availability.</p>
+            ))}
 
           {error && (
             <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">

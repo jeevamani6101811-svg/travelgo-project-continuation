@@ -3,13 +3,16 @@ import { cn } from '@/lib/utils'
 
 export function MyBookings({ bookings, onCancel }: { bookings: Booking[]; onCancel: (id: string) => void }) {
   return (
-    <section id="bookings" className="scroll-mt-6 bg-secondary">
+    <section id="bookings" className="scroll-mt-24">
       <div className="mx-auto max-w-6xl px-4 py-20 md:px-6">
-        <h2 className="font-heading text-3xl font-extrabold md:text-4xl">My Bookings</h2>
-        <p className="mt-2 leading-relaxed text-muted-foreground">View confirmed trips and cancel anytime before departure.</p>
+        <p className="text-sm font-semibold uppercase tracking-widest text-accent">Your trips</p>
+        <h2 className="mt-3 font-heading text-3xl font-extrabold md:text-5xl">
+          My <span className="text-gradient">Bookings</span>
+        </h2>
+        <p className="mt-3 leading-relaxed text-muted-foreground">View confirmed trips and cancel anytime before departure.</p>
 
         {bookings.length === 0 ? (
-          <p className="mt-8 rounded-2xl border border-dashed border-border bg-card px-6 py-10 text-center text-muted-foreground">
+          <p className="glass mt-8 rounded-3xl border-dashed px-6 py-12 text-center text-muted-foreground">
             No bookings yet. Pick a class above to make your first booking.
           </p>
         ) : (
@@ -18,14 +21,14 @@ export function MyBookings({ bookings, onCancel }: { bookings: Booking[]; onCanc
               const mode = MODES.find((m) => m.id === b.mode)!
               const cancelled = b.status === 'cancelled'
               return (
-                <li key={b.id} className={cn('flex flex-col gap-4 rounded-2xl bg-card p-5 md:flex-row md:items-center md:justify-between', cancelled && 'opacity-60')}>
+                <li key={b.id} className={cn('glass flex flex-col gap-4 rounded-3xl p-5 animate-in fade-in slide-in-from-bottom-4 md:flex-row md:items-center md:justify-between', cancelled && 'opacity-60')}>
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-3">
                       <span className="font-mono text-sm text-muted-foreground">{b.id}</span>
                       <span
                         className={cn(
                           'rounded-full px-2.5 py-0.5 text-xs font-semibold',
-                          cancelled ? 'bg-destructive/10 text-destructive' : 'bg-primary text-primary-foreground',
+                          cancelled ? 'bg-destructive/10 text-destructive' : 'bg-accent text-accent-foreground',
                         )}
                       >
                         {cancelled ? 'Cancelled' : 'Confirmed'}
@@ -37,6 +40,7 @@ export function MyBookings({ bookings, onCancel }: { bookings: Booking[]; onCanc
                     <p className="text-sm text-muted-foreground">
                       {b.from} → {b.to} · {b.date} · {b.quantity} {mode.unit}(s) · {b.name}
                     </p>
+                    {b.seats && b.seats.length > 0 && <p className="text-sm text-muted-foreground">Seats: {b.seats.join(', ')}</p>}
                   </div>
                   <div className="flex items-center gap-4">
                     <span className="font-heading text-xl font-extrabold">{formatINR(b.total)}</span>

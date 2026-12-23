@@ -30,6 +30,7 @@ export type Booking = {
   email: string
   quantity: number
   total: number
+  seats?: string[]
   status: 'confirmed' | 'cancelled'
 }
 
@@ -100,6 +101,8 @@ export const MODES: Mode[] = [
     ],
   },
 ]
+
+export const categoryImage = (mode: ModeId, categoryId: string) => `/images/classes/${mode}-${categoryId}.png`
 
 export const formatINR = (n: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n)

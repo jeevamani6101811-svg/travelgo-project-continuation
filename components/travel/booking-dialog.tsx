@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
 import { X } from 'lucide-react'
-import { formatINR, type Booking, type Category, type Mode } from '@/lib/travel-data'
+import { categoryImage, formatINR, type Booking, type Category, type Mode } from '@/lib/travel-data'
 import type { SearchQuery } from './hero-search'
 
 type Props = {
@@ -68,16 +69,18 @@ export function BookingDialog({ mode, category, query, onClose, onConfirm }: Pro
       ref={ref}
       onClose={onClose}
       aria-labelledby="booking-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-foreground/60"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl border border-foreground/12 bg-popover/90 p-0 text-card-foreground shadow-2xl shadow-primary/30 backdrop-blur-xl backdrop:bg-background/70 backdrop:backdrop-blur-sm"
     >
       {category && (
         <form key={category.id} onSubmit={submit} className="flex flex-col gap-5 p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-widest text-primary">{mode.label}</p>
+          <div className="relative -mx-6 -mt-6 flex h-32 items-end justify-between gap-4 overflow-hidden px-6 pb-4">
+            <Image src={categoryImage(mode.id, category.id)} alt="" fill className="object-cover" sizes="512px" />
+            <span className="absolute inset-0 bg-linear-to-t from-popover via-popover/50 to-transparent" aria-hidden="true" />
+            <div className="relative">
+              <p className="text-sm font-semibold uppercase tracking-widest text-accent">{mode.label}</p>
               <h2 id="booking-title" className="font-heading text-2xl font-extrabold">{category.name}</h2>
             </div>
-            <button type="button" onClick={onClose} aria-label="Close booking" className="rounded-lg p-2 hover:bg-muted">
+            <button type="button" onClick={onClose} aria-label="Close booking" className="glass relative self-start mt-4 rounded-full p-2 hover:bg-foreground/15">
               <X className="size-5" aria-hidden="true" />
             </button>
           </div>
@@ -96,7 +99,7 @@ export function BookingDialog({ mode, category, query, onClose, onConfirm }: Pro
                 max={9}
                 value={quantity}
                 onChange={(e) => setQuantity(Math.min(9, Math.max(1, Number(e.target.value) || 1)))}
-                className="rounded-lg border border-input bg-background px-3 py-2.5 text-base outline-none focus:border-primary"
+                className="rounded-xl border border-input bg-background/60 px-3 py-2.5 text-base outline-none transition-colors focus:border-accent"
               />
             </label>
           </div>
@@ -114,7 +117,7 @@ export function BookingDialog({ mode, category, query, onClose, onConfirm }: Pro
               </span>
               <span className="font-heading text-2xl font-extrabold">{formatINR(category.price * quantity)}</span>
             </p>
-            <button type="submit" className="rounded-xl bg-accent px-6 py-3 font-semibold text-accent-foreground hover:bg-accent/90">
+            <button type="submit" className="rounded-2xl bg-accent px-6 py-3 font-bold text-accent-foreground shadow-lg shadow-accent/30 transition-transform hover:scale-[1.03]">
               Confirm booking
             </button>
           </div>
@@ -128,7 +131,7 @@ function Input({ label, ...rest }: { label: string } & React.InputHTMLAttributes
   return (
     <label className="flex flex-col gap-1 text-sm font-medium">
       {label}
-      <input required className="rounded-lg border border-input bg-background px-3 py-2.5 text-base outline-none focus:border-primary" {...rest} />
+      <input required className="rounded-xl border border-input bg-background/60 px-3 py-2.5 text-base outline-none transition-colors focus:border-accent" {...rest} />
     </label>
   )
 }
